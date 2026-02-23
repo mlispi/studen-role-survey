@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Role Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --border: #252a36;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --syn: #f59e0b;
+    --ana: #3b82f6;
+    --pre: #10b981;
+    --fac: #a855f7;
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav button {
+    flex: 1; padding: 18px; background: none; border: none; color: var(--muted);
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+    border-bottom: 3px solid transparent; transition: all .2s;
+  }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* PAGES */
+  .page { display: none; max-width: 760px; margin: 0 auto; padding: 48px 24px; }
+  .page.active { display: block; }
+
+  /* HEADINGS */
+  h1 { font-family: 'Syne', sans-serif; font-size: clamp(28px,5vw,44px); font-weight: 800; line-height: 1.1; }
+  h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .subtitle { color: var(--muted); font-size: 15px; margin-top: 10px; line-height: 1.6; }
+
+  /* SURVEY */
+  .hero { margin-bottom: 48px; }
+  .hero h1 span { color: var(--accent); }
+
+  .q-block { margin-bottom: 32px; }
+  .q-label {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px;
+    margin-bottom: 14px; line-height: 1.5;
+  }
+  .q-num { color: var(--accent); margin-right: 8px; }
+  .options { display: grid; gap: 10px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: all .18s;
+  }
+  .opt:hover { border-color: #4b5263; }
+  .opt.selected { border-color: var(--accent); background: rgba(245,158,11,.07); }
+  .opt input[type=radio] { display: none; }
+  .opt-dot {
+    width: 18px; height: 18px; min-width: 18px; border-radius: 50%;
+    border: 2px solid var(--muted); margin-top: 2px; transition: all .18s; position: relative;
+  }
+  .opt.selected .opt-dot { border-color: var(--accent); background: var(--accent); }
+  .opt.selected .opt-dot::after {
+    content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #0d0f14;
+  }
+  .opt-text { font-size: 14px; line-height: 1.5; }
+
+  .submit-btn {
+    margin-top: 40px; width: 100%; padding: 18px;
+    background: var(--accent); color: #0d0f14;
+    border: none; border-radius: 12px; font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 800; letter-spacing: .04em; cursor: pointer;
+    transition: opacity .2s;
+  }
+  .submit-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .submit-btn:not(:disabled):hover { opacity: .88; }
+
+  /* RESULT */
+  #result { display: none; margin-top: 48px; }
+  .role-card {
+    border-radius: 16px; padding: 36px; text-align: center;
+    border: 2px solid; animation: fadeUp .4s ease both;
+  }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+  .role-icon { font-size: 56px; margin-bottom: 16px; }
+  .role-name { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .role-desc { font-size: 15px; line-height: 1.7; color: var(--muted); margin-bottom: 24px; }
+  .score-bar-wrap { margin-top: 28px; text-align: left; }
+  .score-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+  .score-label { width: 96px; font-weight: 600; font-family: 'Syne', sans-serif; }
+  .score-track { flex: 1; background: var(--border); border-radius: 4px; height: 8px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width .8s cubic-bezier(.23,1,.32,1); }
+  .score-num { width: 28px; text-align: right; color: var(--muted); }
+  .copy-btn {
+    margin-top: 28px; padding: 12px 28px; border-radius: 8px; border: 1.5px solid currentColor;
+    background: none; cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 13px; letter-spacing: .06em; transition: all .18s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,.08); }
+
+  /* ASSIGNER */
+  .assigner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  @media(max-width: 540px) { .assigner-grid { grid-template-columns: 1fr; } }
+  label.field-label { font-size: 13px; font-weight: 600; font-family: 'Syne', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 8px; }
+  textarea, input[type=number], select {
+    width: 100%; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; padding: 12px 14px; resize: vertical; transition: border-color .18s;
+  }
+  textarea:focus, input[type=number]:focus, select:focus { outline: none; border-color: var(--accent); }
+  textarea { min-height: 200px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  .run-btn {
+    padding: 16px 36px; background: var(--accent); color: #0d0f14;
+    border: none; border-radius: 10px; font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 800; cursor: pointer; transition: opacity .2s; margin-bottom: 40px;
+  }
+  .run-btn:hover { opacity: .88; }
+
+  /* GROUPS OUTPUT */
+  #groups-out { }
+  .group-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-bottom: 20px; animation: fadeUp .3s ease both;
+  }
+  .group-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; margin-bottom: 16px; color: var(--accent); }
+  .member-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .member-row:last-child { border-bottom: none; }
+  .role-badge {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    font-family: 'Syne', sans-serif; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  }
+  .member-name { font-size: 14px; font-weight: 500; }
+  .copy-all-btn {
+    padding: 14px 28px; background: var(--surface); border: 1.5px solid var(--border);
+    color: var(--text); border-radius: 10px; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 14px; cursor: pointer; transition: all .2s;
+  }
+  .copy-all-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #0d0f14; padding: 12px 24px; border-radius: 8px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  .warn { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--accent); margin-bottom: 20px; }
+
+  .roles-ref {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px;
+  }
+  @media(max-width: 480px) { .roles-ref { grid-template-columns: 1fr; } }
+  .ref-card {
+    border-radius: 10px; padding: 16px; border: 1.5px solid;
+  }
+  .ref-card h3 { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+  .ref-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="active" onclick="showPage('survey')">📋 Student Survey</button>
+  <button onclick="showPage('assigner')">🗂️ Group Assigner</button>
+</nav>
+
+<!-- ══════════════ SURVEY PAGE ══════════════ -->
+<div class="page active" id="survey">
+  <div class="hero">
+    <h1>What's your<br><span>team superpower?</span></h1>
+    <p class="subtitle">Answer honestly — there are no wrong answers. This helps us place you in a role where you'll do your best work.</p>
+  </div>
+
+  <form id="survey-form"></form>
+
+  <div id="result">
+    <div class="role-card" id="role-card">
+      <div class="role-icon" id="role-icon"></div>
+      <div class="role-name" id="role-name"></div>
+      <div class="role-desc" id="role-desc"></div>
+      <div class="score-bar-wrap" id="score-bars"></div>
+      <button class="copy-btn" id="copy-result-btn" onclick="copyResult()">Copy My Result</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ASSIGNER PAGE ══════════════ -->
+<div class="page" id="assigner">
+  <div class="hero">
+    <h1>Build your<br><span>groups</span></h1>
+    <p class="subtitle">Paste student names and their assigned roles below, set how many groups you need, and let the tool distribute everyone fairly.</p>
+  </div>
+
+  <div class="assigner-grid">
+    <div>
+      <label class="field-label">Number of Groups</label>
+      <input type="number" id="num-groups" value="4" min="1" max="30">
+    </div>
+    <div>
+      <label class="field-label">Assignment Strategy</label>
+      <select id="strategy">
+        <option value="balanced">Balanced (spread roles evenly)</option>
+        <option value="random">Random within roles</option>
+      </select>
+    </div>
+  </div>
+
+  <label class="field-label">Student Results</label>
+  <textarea id="student-input" placeholder="Paste one student per line in this format:&#10;Name, Role&#10;&#10;Example:&#10;Alice Chen, Synthesizer&#10;Bob Kim, Analyzer&#10;Carla Ruiz, Presenter&#10;David Osei, Facilitator&#10;Emma Patel, Synthesizer"></textarea>
+  <p class="hint">Accepted roles: Synthesizer, Analyzer, Presenter, Facilitator. You can also use S, A, P, F as shorthand.</p>
+
+  <br><br>
+  <button class="run-btn" onclick="assignGroups()">Generate Groups →</button>
+
+  <div id="groups-out"></div>
+
+  <div class="roles-ref">
+    <div class="ref-card" style="border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.05)">
+      <h3 style="color:var(--syn)">🧩 Synthesizer</h3>
+      <p>Pulls together diverse ideas, identifies common themes, and summarizes major points.</p>
+    </div>
+    <div class="ref-card" style="border-color:rgba(59,130,246,.4); background:rgba(59,130,246,.05)">
+      <h3 style="color:var(--ana)">🔍 Analyzer</h3>
+      <p>Examines the "why" behind data, identifies logic gaps, and evaluates feasibility of solutions.</p>
+    </div>
+    <div class="ref-card" style="border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.05)">
+      <h3 style="color:var(--pre)">🎤 Presenter</h3>
+      <p>Communicates the group's findings to external parties clearly and persuasively.</p>
+    </div>
+    <div class="ref-card" style="border-color:rgba(168,85,247,.4); background:rgba(168,85,247,.05)">
+      <h3 style="color:var(--fac)">🧭 Facilitator</h3>
+      <p>Manages the process, ensures everyone is heard, monitors time, and keeps focus.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const ROLES = {
+  S: { name: 'Synthesizer', color: '#f59e0b', icon: '🧩', desc: 'You shine when pulling ideas together. You naturally spot patterns, bridge different perspectives, and craft the big picture that others can rally around. In a group, you\'re the one who makes sense of the noise.' },
+  A: { name: 'Analyzer',    color: '#3b82f6', icon: '🔍', desc: 'You ask "but why?" You dig beneath the surface, stress-test arguments, and spot the gaps others miss. Your critical eye keeps the team grounded and ensures decisions are built on solid logic.' },
+  P: { name: 'Presenter',   color: '#10b981', icon: '🎤', desc: 'You translate work into words (and energy) that land. You make complex ideas clear, compelling, and memorable for any audience. You\'re the team\'s voice when it counts most.' },
+  F: { name: 'Facilitator', color: '#a855f7', icon: '🧭', desc: 'You keep the ship on course. You notice when a voice goes unheard, when time is slipping, or when the group is spinning its wheels — and you course-correct with quiet authority.' }
+};
+
+const QUESTIONS = [
+  {
+    text: "When your group is brainstorming and ideas are flying everywhere, what do you most want to do?",
+    opts: [
+      { text: "Find the thread that connects all the ideas and write it up clearly.", role: 'S' },
+      { text: "Question which ideas actually hold up under scrutiny.", role: 'A' },
+      { text: "Think about how you'd explain the best idea to someone outside the room.", role: 'P' },
+      { text: "Make sure quieter members get a chance to share their thoughts.", role: 'F' }
+    ]
+  },
+  {
+    text: "Your group has a big presentation in 3 days and there's disagreement about direction. What's your instinct?",
+    opts: [
+      { text: "Draft a summary of all the positions so everyone's on the same page.", role: 'S' },
+      { text: "Lay out the pros and cons of each direction systematically.", role: 'A' },
+      { text: "Start sketching how the final presentation could look.", role: 'P' },
+      { text: "Call a quick check-in to get everyone aligned before moving on.", role: 'F' }
+    ]
+  },
+  {
+    text: "Which of these tasks would you most enjoy taking on?",
+    opts: [
+      { text: "Writing a one-page summary that captures what the whole group discussed.", role: 'S' },
+      { text: "Reviewing the group's plan to spot any weak assumptions or logical gaps.", role: 'A' },
+      { text: "Designing and delivering the final pitch or report.", role: 'P' },
+      { text: "Setting the agenda and keeping everyone on track during meetings.", role: 'F' }
+    ]
+  },
+  {
+    text: "After a long group session, what do you find most satisfying?",
+    opts: [
+      { text: "Seeing how all the different pieces fit into one coherent whole.", role: 'S' },
+      { text: "Knowing the plan has been thoroughly tested and is airtight.", role: 'A' },
+      { text: "Knowing the final message is clear, polished, and ready to share.", role: 'P' },
+      { text: "Feeling like everyone contributed and the group worked well together.", role: 'F' }
+    ]
+  },
+  {
+    text: "A teammate presents an idea that sounds exciting. What's your first move?",
+    opts: [
+      { text: "See how it connects to other ideas the group has explored.", role: 'S' },
+      { text: "Ask questions to understand the evidence and logic behind it.", role: 'A' },
+      { text: "Imagine how you'd present it compellingly to an audience.", role: 'P' },
+      { text: "Check in with the group to make sure everyone gets a chance to respond.", role: 'F' }
+    ]
+  },
+  {
+    text: "If you could only contribute one thing to a group project, it would be:",
+    opts: [
+      { text: "The final summary or synthesis document.", role: 'S' },
+      { text: "A rigorous analysis or critique that sharpens the final output.", role: 'A' },
+      { text: "The presentation or communication of results.", role: 'P' },
+      { text: "The structure and process that kept the group productive.", role: 'F' }
+    ]
+  },
+  {
+    text: "Which description fits you best in a group setting?",
+    opts: [
+      { text: "I'm good at reading the room and finding the common ground.", role: 'S' },
+      { text: "I ask the tough questions others might avoid.", role: 'A' },
+      { text: "I'm energized by sharing ideas with others — inside and outside the group.", role: 'P' },
+      { text: "I naturally keep an eye on the clock and the group's overall direction.", role: 'F' }
+    ]
+  },
+  {
+    text: "When you read a complex article or report, what do you tend to do first?",
+    opts: [
+      { text: "Look for the main themes and try to summarize the core message.", role: 'S' },
+      { text: "Evaluate the methodology, sources, or logical reasoning.", role: 'A' },
+      { text: "Think about how you'd explain it to a friend in simple terms.", role: 'P' },
+      { text: "Think about how it fits into the bigger picture of what your team is working on.", role: 'F' }
+    ]
+  }
+];
+
+// ─── BUILD SURVEY ───────────────────────────────────────
+let answers = {};
+
+function buildSurvey() {
+  const form = document.getElementById('survey-form');
+  form.innerHTML = '';
+
+  QUESTIONS.forEach((q, qi) => {
+    // Shuffle options
+    const shuffled = [...q.opts].sort(() => Math.random() - .5);
+    const block = document.createElement('div');
+    block.className = 'q-block';
+    block.innerHTML = `<div class="q-label"><span class="q-num">${qi + 1}.</span>${q.text}</div>
+      <div class="options" id="opts-${qi}">
+        ${shuffled.map((o, oi) => `
+          <label class="opt" id="opt-${qi}-${oi}" onclick="selectOpt(${qi},${oi},'${o.role}')">
+            <input type="radio" name="q${qi}" value="${o.role}">
+            <div class="opt-dot"></div>
+            <div class="opt-text">${o.text}</div>
+          </label>`).join('')}
+      </div>`;
+    form.appendChild(block);
+  });
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'submit-btn';
+  btn.id = 'submit-btn';
+  btn.textContent = 'Reveal My Role';
+  btn.disabled = true;
+  btn.onclick = showResult;
+  form.appendChild(btn);
+}
+
+function selectOpt(qi, oi, role) {
+  // Clear previous in same question
+  document.querySelectorAll(`#opts-${qi} .opt`).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`opt-${qi}-${oi}`).classList.add('selected');
+  answers[qi] = role;
+  document.getElementById('submit-btn').disabled = Object.keys(answers).length < QUESTIONS.length;
+}
+
+function showResult() {
+  const scores = { S: 0, A: 0, P: 0, F: 0 };
+  Object.values(answers).forEach(r => scores[r]++);
+  const top = Object.entries(scores).sort((a,b) => b[1]-a[1])[0][0];
+  const role = ROLES[top];
+
+  // Color map
+  const colorMap = { S: '#f59e0b', A: '#3b82f6', P: '#10b981', F: '#a855f7' };
+
+  const card = document.getElementById('role-card');
+  card.style.borderColor = role.color;
+  card.style.background = role.color + '10';
+  document.getElementById('role-icon').textContent = role.icon;
+  document.getElementById('role-name').style.color = role.color;
+  document.getElementById('role-name').textContent = role.name;
+  document.getElementById('role-desc').textContent = role.desc;
+
+  const barsEl = document.getElementById('score-bars');
+  barsEl.innerHTML = Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `
+    <div class="score-row">
+      <span class="score-label" style="color:${colorMap[k]}">${ROLES[k].name}</span>
+      <div class="score-track"><div class="score-fill" style="width:${(v/QUESTIONS.length*100).toFixed(0)}%;background:${colorMap[k]}"></div></div>
+      <span class="score-num">${v}</span>
+    </div>`).join('');
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Store for copy
+  window._lastResultText = `${role.icon} ${role.name}`;
+  window._lastResultFull = `My Team Role: ${role.name}\n${role.desc}`;
+  document.getElementById('copy-result-btn').style.color = role.color;
+  document.getElementById('copy-result-btn').style.borderColor = role.color;
+}
+
+function copyResult() {
+  navigator.clipboard.writeText(window._lastResultFull || '').then(() => showToast('Copied!'));
+}
+
+// ─── GROUP ASSIGNER ────────────────────────────────────
+function assignGroups() {
+  const raw = document.getElementById('student-input').value.trim();
+  const numGroups = parseInt(document.getElementById('num-groups').value);
+  const out = document.getElementById('groups-out');
+
+  if (!raw || !numGroups) { out.innerHTML = '<p style="color:var(--muted)">Please fill in all fields.</p>'; return; }
+
+  // Parse
+  const roleAliases = {
+    synthesizer: 'S', s: 'S',
+    analyzer: 'A', a: 'A', analyser: 'A',
+    presenter: 'P', p: 'P',
+    facilitator: 'F', f: 'F'
+  };
+  const students = [];
+  const warnings = [];
+  raw.split('\n').forEach((line, i) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    const parts = trimmed.split(',');
+    if (parts.length < 2) { warnings.push(`Line ${i+1}: "${trimmed}" — couldn't parse. Expected "Name, Role".`); return; }
+    const name = parts[0].trim();
+    const roleKey = parts.slice(1).join(',').trim().toLowerCase().replace(/\s+/g,'');
+    const role = roleAliases[roleKey];
+    if (!role) { warnings.push(`Line ${i+1}: "${parts[1].trim()}" is not a recognized role.`); return; }
+    students.push({ name, role });
+  });
+
+  if (students.length === 0) { out.innerHTML = '<p style="color:var(--muted)">No valid students parsed. Check your format.</p>'; return; }
+
+  // Group them by role
+  const byRole = { S: [], A: [], P: [], F: [] };
+  students.forEach(s => byRole[s.role].push(s.name));
+
+  // Shuffle each role pool
+  Object.values(byRole).forEach(arr => arr.sort(() => Math.random() - .5));
+
+  // Initialize groups
+  const groups = Array.from({ length: numGroups }, (_, i) => ({ id: i + 1, members: [] }));
+
+  // Round-robin assign each role pool to groups
+  ['S','A','P','F'].forEach(role => {
+    const pool = byRole[role];
+    pool.forEach((name, idx) => {
+      groups[idx % numGroups].members.push({ name, role });
+    });
+  });
+
+  // Find groups missing a role and warn
+  const missingRoles = [];
+  const roleNames = { S: 'Synthesizer', A: 'Analyzer', P: 'Presenter', F: 'Facilitator' };
+  groups.forEach(g => {
+    const present = new Set(g.members.map(m => m.role));
+    ['S','A','P','F'].forEach(r => { if (!present.has(r)) missingRoles.push(`Group ${g.id} has no ${roleNames[r]}.`); });
+  });
+
+  // Render
+  const colorMap = { S: '#f59e0b', A: '#3b82f6', P: '#10b981', F: '#a855f7' };
+  let html = '';
+
+  if (warnings.length) html += `<div class="warn">⚠️ Parse issues:<br>${warnings.join('<br>')}</div>`;
+  if (missingRoles.length) html += `<div class="warn">⚠️ Some groups are missing roles (not enough students with that role):<br>${missingRoles.join('<br>')}</div>`;
+
+  groups.forEach((g, gi) => {
+    const sorted = [...g.members].sort((a,b) => 'SAPF'.indexOf(a.role) - 'SAPF'.indexOf(b.role));
+    html += `<div class="group-card" style="animation-delay:${gi*0.05}s">
+      <div class="group-title">Group ${g.id} <span style="color:var(--muted);font-size:13px;font-weight:400">(${g.members.length} members)</span></div>
+      ${sorted.map(m => `
+        <div class="member-row">
+          <span class="role-badge" style="background:${colorMap[m.role]}22;color:${colorMap[m.role]}">${ROLES[m.role].icon} ${ROLES[m.role].name}</span>
+          <span class="member-name">${m.name}</span>
+        </div>`).join('')}
+    </div>`;
+  });
+
+  html += `<button class="copy-all-btn" onclick="copyGroups()">Copy All Groups as Text</button>`;
+  out.innerHTML = html;
+
+  // Store for copy
+  window._groupsText = groups.map(g => {
+    const sorted = [...g.members].sort((a,b) => 'SAPF'.indexOf(a.role) - 'SAPF'.indexOf(b.role));
+    return `GROUP ${g.id}\n` + sorted.map(m => `  ${ROLES[m.role].name}: ${m.name}`).join('\n');
+  }).join('\n\n');
+
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyGroups() {
+  navigator.clipboard.writeText(window._groupsText || '').then(() => showToast('Groups copied!'));
+}
+
+// ─── UTILS ────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+buildSurvey();
+</script>
+</body>
+</html>
